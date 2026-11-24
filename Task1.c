@@ -59,6 +59,24 @@ void lowPassFilter(const Image *in, Image *out, int size)
     free(kernel);
 }
 
+/* Task 1.2: High pass filter (sharpening / edge detection)
+ * 3x3 high pass kernel:
+ *     |  0  -1   0 |
+ *     | -1   4  -1 |
+ *     |  0  -1   0 |
+ */
+
+void highPassFilter(const Image *in, Image *out)
+{
+    double kernel[9] = {
+         0.0, -1.0,  0.0,
+        -1.0,  4.0, -1.0,
+         0.0, -1.0,  0.0
+    };
+
+    convolve(in, out, kernel, 3);
+}
+
 void toGrayscale(const Image *in, Image *out)
 {
     for (int i = 0; i < in->width * in->height; i++) {
@@ -78,6 +96,8 @@ void toGrayscale(const Image *in, Image *out)
  * 2. Probability = count / total pixels
  * 3. Cumulative probability = running sum of the probabilities
  * 4. New intensity = cumulative probability * 255, rounded */
+
+
 
 void histogramEqualization(const Image *in, Image *out)
 {
