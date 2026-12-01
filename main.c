@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "image_io.h"
 #include "Task1.h"
+#include "Task2.h"
 
 /* Bridge: loads a 2D grayscale image using professor's readImage() into an Image struct */
 static int loadImage(const char *filename, Image *img)
@@ -96,6 +97,32 @@ int main(void)
     saveImage("output/equalized.png", &equalized);
     printf("Equalized image saved to output/equalized.png\n");
 
+    /* Task 2: K-Means segmentation */
+    Image coins, segmented;
+    int k;
+
+    if (!loadImage("images/coins.jpg", &coins)) {
+        printf("Could not read images/coins.jpg\n");
+        free(cat.data);
+        free(blurred.data);
+        free(sharpened.data);
+        free(moon.data);
+        free(gray.data);
+        free(equalized.data);
+        return 1;
+    }
+
+    segmented.width = coins.width;
+    segmented.height = coins.height;
+    segmented.channels = coins.channels;
+    segmented.data = malloc(coins.width * coins.height * coins.channels);
+
+    printf("Enter number of clusters k (e.g. 2 or 3): ");
+    scanf("%d", &k);
+    kMeansSegmentation(&coins, &segmented, k, 50);
+    saveImage("output/kmeans.png", &segmented);
+    printf("Segmented image saved to output/kmeans.png\n");
+
     /* free memory */
     free(cat.data);
     free(blurred.data);
@@ -103,5 +130,7 @@ int main(void)
     free(moon.data);
     free(gray.data);
     free(equalized.data);
+    free(coins.data);
+    free(segmented.data);
     return 0;
 }
