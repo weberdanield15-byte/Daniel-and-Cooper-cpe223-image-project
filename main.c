@@ -40,97 +40,179 @@ static int saveImage(const char *filename, const Image *img)
     return writeImage(filename, buf, img->width, img->height);
 }
 
+/* Clears any leftover characters from stdin after scanf() to prevent infinite loops on bad input */
+static void clearBuffer(void)
+{
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+/*
+ * Interactive menu loop with input validation (added to meet project requirements).
+ * Wraps each image-processing task so the user can choose which task to run
+ * repeatedly without modifying the underlying Task 1 and Task 2 functions.
+ */
 int main(void)
 {
-    /* Task 1.1: Low pass filter */
-    Image cat, blurred;
-    int size;
+    int choice;
 
-    if (!loadImage("images/cat.jpg", &cat)) {
-        printf("Could not read images/cat.jpg\n");
-        return 1;
-    }
+    do {
+        /* Display menu options */
+        printf("\n=== CPE 223 Image Processing Menu ===\n");
+        printf("1. Task 1.1: Low Pass Filter (Blur)\n");
+        printf("2. Task 1.2: High Pass Filter (Edge Detection)\n");
+        printf("3. Task 1.3: Histogram Equalization\n");
+        printf("4. Task 2:   K-Means Segmentation\n");
+        printf("0. Exit\n");
+        printf("Enter choice (0-4): ");
 
-    blurred.width = cat.width;
-    blurred.height = cat.height;
-    blurred.channels = cat.channels;
-    blurred.data = malloc(cat.width * cat.height * cat.channels);
+        /* Validate menu selection: must be an integer between 0 and 4 */
+        if (scanf("%d", &choice) != 1 || choice < 0 || choice > 4) {
+            printf("Invalid choice. Please enter a number from 0 to 4.\n");
+            clearBuffer();
+            choice = -1;
+            continue;
+        }
+        clearBuffer();
 
-    printf("Enter kernel size (odd, e.g. 3): ");
-    scanf("%d", &size);
-    lowPassFilter(&cat, &blurred, size);
-    saveImage("output/lowpass.png", &blurred);
-    printf("Low pass image saved to output/lowpass.png\n");
+        if (choice == 1) {
+            /* Task 1.1: Low pass filter */
+            Image cat, blurred;
+            int size;
 
-    /* Task 1.2: High pass filter */
-    Image sharpened;
+            if (!loadImage("images/cat.jpg", &cat)) {
+                printf("Could not read images/cat.jpg\n");
+                continue;
+            }
 
-    sharpened.width = cat.width;
-    sharpened.height = cat.height;
-    sharpened.channels = cat.channels;
-    sharpened.data = malloc(cat.width * cat.height * cat.channels);
+            blurred.width = cat.width;
+            blurred.height = cat.height;
+            blurred.channels = cat.channels;
+            blurred.data = malloc((size_t)cat.width * cat.height * cat.channels);
+            if (blurred.data == NULL) {
+                printf("Memory allocation failed.\n");
+                free(cat.data);
+                continue;
+            }
 
-    highPassFilter(&cat, &sharpened);
-    saveImage("output/highpass.png", &sharpened);
-    printf("High pass image saved to output/highpass.png\n");
+            /* Validate kernel size: must be an odd integer between 3 and 31 */
+            while (1) {
+                printf("Enter odd kernel size (3-31, e.g. 3): ");
+                if (scanf("%d", &size) == 1 && size >= 3 && size <= 31 && size % 2 == 1) {
+                    clearBuffer();
+                    break;
+                }
+                printf("Invalid size. Enter an odd number from 3 to 31.\n");
+                clearBuffer();
+            }
 
-    /* Task 1.3: Histogram equalization */
-    Image moon, gray, equalized;
+            lowPassFilter(&cat, &blurred, size);
+            saveImage("output/lowpass.png", &blurred);
+            printf("Low pass image saved to output/lowpass.png\n");
 
-    if (!loadImage("images/moon.png", &moon)) {
-        printf("Could not read images/moon.png\n");
-        free(cat.data);
-        free(blurred.data);
-        free(sharpened.data);
-        return 1;
-    }
+            free(cat.data);
+            free(blurred.data);
 
-    gray.width = equalized.width = moon.width;
-    gray.height = equalized.height = moon.height;
-    gray.channels = equalized.channels = 1;
-    gray.data = malloc(moon.width * moon.height);
-    equalized.data = malloc(moon.width * moon.height);
+        } else if (choice == 2) {
+            /* Task 1.2: High pass filter */
+            Image cat, sharpened;
 
-    toGrayscale(&moon, &gray);
-    histogramEqualization(&gray, &equalized);
-    saveImage("output/gray.png", &gray);
-    saveImage("output/equalized.png", &equalized);
-    printf("Equalized image saved to output/equalized.png\n");
+            if (!loadImage("images/cat.jpg", &cat)) {
+                printf("Could not read images/cat.jpg\n");
+                continue;
+            }
 
-    /* Task 2: K-Means segmentation */
-    Image coins, segmented;
-    int k;
+            sharpened.width = cat.width;
+            sharpened.height = cat.height;
+            sharpened.channels = cat.channels;
+            sharpened.data = malloc((size_t)cat.width * cat.height * cat.channels);
+            if (sharpened.data == NULL) {
+                printf("Memory allocation failed.\n");
+                free(cat.data);
+                continue;
+            }
 
-    if (!loadImage("images/coins.jpg", &coins)) {
-        printf("Could not read images/coins.jpg\n");
-        free(cat.data);
-        free(blurred.data);
-        free(sharpened.data);
-        free(moon.data);
-        free(gray.data);
-        free(equalized.data);
-        return 1;
-    }
+            highPassFilter(&cat, &sharpened);
+            saveImage("output/highpass.png", &sharpened);
+            printf("High pass image saved to output/highpass.png\n");
 
-    segmented.width = coins.width;
-    segmented.height = coins.height;
-    segmented.channels = coins.channels;
-    segmented.data = malloc(coins.width * coins.height * coins.channels);
+            free(cat.data);
+            free(sharpened.data);
 
-    printf("Enter number of clusters k (e.g. 2 or 3): ");
-    scanf("%d", &k);
-    kMeansSegmentation(&coins, &segmented, k, 50);
-    saveImage("output/kmeans.png", &segmented);
-    printf("Segmented image saved to output/kmeans.png\n");
+        } else if (choice == 3) {
+            /* Task 1.3: Histogram equalization */
+            Image moon, gray, equalized;
 
-    /* free memory */
-    free(cat.data);
-    free(blurred.data);
-    free(sharpened.data);
-    free(moon.data);
-    free(gray.data);
-    free(equalized.data);
-    free(coins.data);
-    free(segmented.data);
+            if (!loadImage("images/moon.png", &moon)) {
+                printf("Could not read images/moon.png\n");
+                continue;
+            }
+
+            gray.width = equalized.width = moon.width;
+            gray.height = equalized.height = moon.height;
+            gray.channels = equalized.channels = 1;
+            gray.data = malloc((size_t)moon.width * moon.height);
+            equalized.data = malloc((size_t)moon.width * moon.height);
+            if (gray.data == NULL || equalized.data == NULL) {
+                printf("Memory allocation failed.\n");
+                free(moon.data);
+                free(gray.data);
+                free(equalized.data);
+                continue;
+            }
+
+            toGrayscale(&moon, &gray);
+            histogramEqualization(&gray, &equalized);
+            saveImage("output/gray.png", &gray);
+            saveImage("output/equalized.png", &equalized);
+            printf("Equalized image saved to output/equalized.png\n");
+
+            free(moon.data);
+            free(gray.data);
+            free(equalized.data);
+
+        } else if (choice == 4) {
+            /* Task 2: K-Means segmentation */
+            Image coins, segmented;
+            int k;
+
+            if (!loadImage("images/coins.jpg", &coins)) {
+                printf("Could not read images/coins.jpg\n");
+                continue;
+            }
+
+            segmented.width = coins.width;
+            segmented.height = coins.height;
+            segmented.channels = coins.channels;
+            segmented.data = malloc((size_t)coins.width * coins.height * coins.channels);
+            if (segmented.data == NULL) {
+                printf("Memory allocation failed.\n");
+                free(coins.data);
+                continue;
+            }
+
+            /* Validate cluster count k: must be an integer between 1 and MAX_K */
+            while (1) {
+                printf("Enter number of clusters k (1-%d, e.g. 2 or 3): ", MAX_K);
+                if (scanf("%d", &k) == 1 && k >= 1 && k <= MAX_K) {
+                    clearBuffer();
+                    break;
+                }
+                printf("Invalid k. Enter a number from 1 to %d.\n", MAX_K);
+                clearBuffer();
+            }
+
+            kMeansSegmentation(&coins, &segmented, k, 50);
+            saveImage("output/kmeans.png", &segmented);
+            printf("Segmented image saved to output/kmeans.png\n");
+
+            free(coins.data);
+            free(segmented.data);
+        }
+
+    } while (choice != 0);
+
+    printf("Exiting program.\n");
     return 0;
 }

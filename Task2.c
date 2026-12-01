@@ -14,7 +14,7 @@ void kMeansSegmentation(const Image *in, Image *out, int k, int maxIterations)
     int ch = in->channels;
     double center[MAX_K][4];
     double sum[MAX_K][4];
-    int    count[MAX_K];
+    int    count[MAX_K] = {0};
     int   *cluster = malloc(total * sizeof(int));
 
     if (k > MAX_K) k = MAX_K;

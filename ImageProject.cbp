@@ -30,6 +30,7 @@
 		</Build>
 		<Compiler>
 			<Add option="-Wall" />
+			<Add option="-Wextra -Wpedantic" />
 		</Compiler>
 		<Unit filename="Task1.c">
 			<Option compilerVar="CC" />
