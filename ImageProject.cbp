@@ -35,6 +35,14 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="Task1.h" />
+		<Unit filename="Task2.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="Task2.h" />
+		<Unit filename="image_io.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="image_io.h" />
 		<Unit filename="main.c">
 			<Option compilerVar="CC" />
 		</Unit>
