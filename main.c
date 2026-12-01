@@ -40,6 +40,17 @@ static int saveImage(const char *filename, const Image *img)
     return writeImage(filename, buf, img->width, img->height);
 }
 
+/* Bonus #2 bridge: loads a color (RGB) image into an Image struct */
+static int loadImageRGB(const char *filename, Image *img)
+{
+    img->data = readImageRGB(filename, &img->width, &img->height);
+    if (img->data == NULL) {
+        return 0;
+    }
+    img->channels = 3;
+    return 1;
+}
+
 /* Clears any leftover characters from stdin after scanf() to prevent infinite loops on bad input */
 static void clearBuffer(void)
 {
@@ -63,13 +74,14 @@ int main(void)
         printf("1. Task 1.1: Low Pass Filter (Blur)\n");
         printf("2. Task 1.2: High Pass Filter (Edge Detection)\n");
         printf("3. Task 1.3: Histogram Equalization\n");
-        printf("4. Task 2:   K-Means Segmentation\n");
+        printf("4. Task 2:   K-Means Segmentation (grayscale)\n");
+        printf("5. Bonus #2: K-Means Segmentation (RGB color)\n");
         printf("0. Exit\n");
-        printf("Enter choice (0-4): ");
+        printf("Enter choice (0-5): ");
 
-        /* Validate menu selection: must be an integer between 0 and 4 */
-        if (scanf("%d", &choice) != 1 || choice < 0 || choice > 4) {
-            printf("Invalid choice. Please enter a number from 0 to 4.\n");
+        /* Validate menu selection: must be an integer between 0 and 5 */
+        if (scanf("%d", &choice) != 1 || choice < 0 || choice > 5) {
+            printf("Invalid choice. Please enter a number from 0 to 5.\n");
             clearBuffer();
             choice = -1;
             continue;
@@ -118,6 +130,7 @@ int main(void)
             /* Task 1.2: High pass filter */
             Image cat, sharpened;
             int size;
+
             if (!loadImage("images/cat.jpg", &cat)) {
                 printf("Could not read images/cat.jpg\n");
                 continue;
@@ -132,16 +145,18 @@ int main(void)
                 free(cat.data);
                 continue;
             }
+            /* Validate kernel size: must be an odd integer between 3 and 31 */
             while (1) {
                 printf("Enter odd kernel size (3-31, e.g. 3 or 5): ");
                 if (scanf("%d", &size) == 1 && size >= 3 && size <= 31 && size % 2 == 1) {
+                    clearBuffer();
+                    break;
+                }
+                printf("Invalid size. Enter an odd number from 3 to 31.\n");
                 clearBuffer();
-                break;
-                      }
-    printf("Invalid size. Enter an odd number from 3 to 31.\n");
-    clearBuffer();
-}
-        highPassFilter(&cat, &sharpened, size);
+            }
+
+            highPassFilter(&cat, &sharpened, size);
             saveImage("output/highpass.png", &sharpened);
             printf("High pass image saved to output/highpass.png\n");
 
@@ -200,16 +215,19 @@ int main(void)
                 continue;
             }
 
-            /* Validate cluster count k: must be an integer between 1 and MAX_K */
+            /* Validate cluster count k: 0 (automatic) or 1 to MAX_K */
             while (1) {
-                printf("Enter number of clusters k (1-%d, e.g. 2 or 3): ", MAX_K);
-                if (scanf("%d", &k) == 1 && k >= 1 && k <= MAX_K) {
+                printf("Enter number of clusters k (1-%d, or 0 = automatic): ", MAX_K);
+                if (scanf("%d", &k) == 1 && k >= 0 && k <= MAX_K) {
                     clearBuffer();
                     break;
                 }
-                printf("Invalid k. Enter a number from 1 to %d.\n", MAX_K);
+                printf("Invalid k. Enter a number from 0 to %d.\n", MAX_K);
                 clearBuffer();
             }
+
+            if (k == 0)
+                k = chooseKElbow(&coins, 8, 50);    /* Bonus #1: Elbow Method */
 
             kMeansSegmentation(&coins, &segmented, k, 50);
             saveImage("output/kmeans.png", &segmented);
@@ -217,6 +235,48 @@ int main(void)
 
             free(coins.data);
             free(segmented.data);
+
+        } else if (choice == 5) {
+            /* Bonus #2: K-Means on RGB color values */
+            Image colorCat, colorSegmented;
+            int k;
+
+            if (!loadImageRGB("images/cat.jpg", &colorCat)) {
+                printf("Could not read images/cat.jpg\n");
+                continue;
+            }
+
+            colorSegmented.width = colorCat.width;
+            colorSegmented.height = colorCat.height;
+            colorSegmented.channels = 3;
+            colorSegmented.data = malloc((size_t)colorCat.width * colorCat.height * 3);
+            if (colorSegmented.data == NULL) {
+                printf("Memory allocation failed.\n");
+                free(colorCat.data);
+                continue;
+            }
+
+            /* Validate cluster count k: 0 (automatic) or 1 to MAX_K */
+            while (1) {
+                printf("Enter number of clusters k (1-%d, or 0 = automatic): ", MAX_K);
+                if (scanf("%d", &k) == 1 && k >= 0 && k <= MAX_K) {
+                    clearBuffer();
+                    break;
+                }
+                printf("Invalid k. Enter a number from 0 to %d.\n", MAX_K);
+                clearBuffer();
+            }
+
+            if (k == 0)
+                k = chooseKElbow(&colorCat, 8, 50);    /* Bonus #1: Elbow Method */
+
+            kMeansSegmentation(&colorCat, &colorSegmented, k, 50);
+            writeImageRGB("output/kmeans_color.png", colorSegmented.data,
+                          colorSegmented.width, colorSegmented.height);
+            printf("Color segmented image saved to output/kmeans_color.png\n");
+
+            free(colorCat.data);
+            free(colorSegmented.data);
         }
 
     } while (choice != 0);

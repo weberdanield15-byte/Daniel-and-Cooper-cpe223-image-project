@@ -101,3 +101,44 @@ int writeImage(const char *filename, unsigned char image[][MAX_WIDTH],
     return 1;
 }
 
+/* Bonus #2: color (RGB) images */
+
+/* Loads a color image with 3 channels (R, G, B).
+ * Returns the pixel data (pixel i is at data[i*3], data[i*3+1], data[i*3+2]),
+ * or NULL on error. Free the data with free() when done. */
+unsigned char *readImageRGB(const char *filename, int *width, int *height)
+{
+    int channels;
+    /* last argument 3 = give me 3 channels (RGB) */
+    unsigned char *data = stbi_load(filename, width, height, &channels, 3);
+
+    if (data == NULL) {
+        printf("Error: cannot load '%s' (%s)\n", filename, stbi_failure_reason());
+        return NULL;
+    }
+    return data;
+}
+
+/* Saves 3-channel (RGB) pixel data as .png, .jpg or .bmp */
+int writeImageRGB(const char *filename, const unsigned char *data,
+                  int width, int height)
+{
+    int ok;
+
+    if (hasExtension(filename, ".png")) {
+        ok = stbi_write_png(filename, width, height, 3, data, width * 3);
+    } else if (hasExtension(filename, ".jpg") || hasExtension(filename, ".jpeg")) {
+        ok = stbi_write_jpg(filename, width, height, 3, data, 90);   /* quality 90 */
+    } else if (hasExtension(filename, ".bmp")) {
+        ok = stbi_write_bmp(filename, width, height, 3, data);
+    } else {
+        printf("Error: '%s' must end in .png, .jpg or .bmp\n", filename);
+        return 0;
+    }
+
+    if (!ok) {
+        printf("Error: cannot write '%s' (does the output folder exist?)\n", filename);
+        return 0;
+    }
+    return 1;
+}

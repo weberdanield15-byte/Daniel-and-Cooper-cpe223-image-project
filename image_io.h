@@ -27,5 +27,8 @@ int readImage(const char *filename, unsigned char image[][MAX_WIDTH],
 int writeImage(const char *filename, unsigned char image[][MAX_WIDTH],
                int width, int height);
 
+/* Bonus #2: color (RGB) images */
+unsigned char *readImageRGB(const char *filename, int *width, int *height);
+int writeImageRGB(const char *filename, const unsigned char *data, int width, int height);
 
 #endif
