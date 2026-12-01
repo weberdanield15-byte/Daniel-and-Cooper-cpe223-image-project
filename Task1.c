@@ -64,16 +64,24 @@ void lowPassFilter(const Image *in, Image *out, int size)
  *     | -1   4  -1 |
  *     |  0  -1   0 |
  */
+ /*
+ * Bonus: works for any odd kernel size.
+ * All outer weights are -1, and the center is (size*size - 1) so weights sum to 0. */
 
-void highPassFilter(const Image *in, Image *out)
+void highPassFilter(const Image *in, Image *out, int size)
 {
-    double kernel[9] = {
-         0.0, -1.0,  0.0,
-        -1.0,  4.0, -1.0,
-         0.0, -1.0,  0.0
-    };
+    int total = size * size;
+    double *kernel = malloc((size_t)total * sizeof(double));
+    if (kernel == NULL) {
+        return;
+    }
+       for(int i=0; i < total; i++){
+       kernel[i] = -1;
+}
+kernel[total / 2] = (double)(total - 1);
 
-    convolve(in, out, kernel, 3);
+    convolve(in, out, kernel, size);
+    free(kernel);
 }
 
 void toGrayscale(const Image *in, Image *out)

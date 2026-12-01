@@ -59,7 +59,7 @@ int main(void)
 
     do {
         /* Display menu options */
-        printf("\n=== CPE 223 Image Processing Menu ===\n");
+        printf("\n Image Processing Menu \n");
         printf("1. Task 1.1: Low Pass Filter (Blur)\n");
         printf("2. Task 1.2: High Pass Filter (Edge Detection)\n");
         printf("3. Task 1.3: Histogram Equalization\n");
@@ -117,7 +117,7 @@ int main(void)
         } else if (choice == 2) {
             /* Task 1.2: High pass filter */
             Image cat, sharpened;
-
+            int size;
             if (!loadImage("images/cat.jpg", &cat)) {
                 printf("Could not read images/cat.jpg\n");
                 continue;
@@ -132,8 +132,16 @@ int main(void)
                 free(cat.data);
                 continue;
             }
-
-            highPassFilter(&cat, &sharpened);
+            while (1) {
+                printf("Enter odd kernel size (3-31, e.g. 3 or 5): ");
+                if (scanf("%d", &size) == 1 && size >= 3 && size <= 31 && size % 2 == 1) {
+                clearBuffer();
+                break;
+                      }
+    printf("Invalid size. Enter an odd number from 3 to 31.\n");
+    clearBuffer();
+}
+        highPassFilter(&cat, &sharpened, size);
             saveImage("output/highpass.png", &sharpened);
             printf("High pass image saved to output/highpass.png\n");
 
